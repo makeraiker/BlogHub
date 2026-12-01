@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.blog_new.mapper.PostMapper">
+
+    <resultMap id="PostResultMap" type="com.example.blog_new.entity.Post">
+        <id property="id" column="id"/>
+        <result property="authorId" column="author_id"/>
+        <result property="authorName" column="author_name"/>
+        <result property="title" column="title"/>
+        <result property="content" column="content"/>
+        <result property="excerpt" column="excerpt"/>
+        <result property="cover" column="cover"/>
+        <result property="category" column="category"/>
+        <result property="tags" column="tags"/>
+        <result property="status" column="status"/>
+        <result property="viewCount" column="view_count"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+    <!-- 插入文章：useGeneratedKeys 回填自增 id 到 post.id -->
+    <insert id="insert" parameterType="com.example.blog_new.entity.Post"
+            useGeneratedKeys="true" keyProperty="id">
+        insert into blog_post (author_id, title, content, excerpt, cover, category, tags, status)
+        values (#{authorId}, #{title}, #{content}, #{excerpt}, #{cover}, #{category}, #{tags}, #{status})
+    </insert>
+
+    <!-- 更新文章 -->
+    <update id="update" parameterType="com.example.blog_new.entity.Post">
+        update blog_post
+        set title = #{title},
+            content = #{content},
+            excerpt = #{excerpt},
+            cover = #{cover},
+            category = #{category},
+            tags = #{tags},
+            status = #{status},
+            update_time = now()
+        where id = #{id}
+    </update>
+
+    <!-- 根据 id 查询：返回 Markdown 原文，用于编辑回显 -->
+    <select id="findById" resultMap="PostResultMap">
+        select * from blog_post where id = #{id}
+    </select>
+
+    <!-- 文章详情：联查作者用户名 -->
+    <select id="findDetailById" resultMap="PostResultMap">
+        select p.*, u.user_name as author_name
+        from blog_post p
+        left join blog_user u on p.author_id = u.id
+        where p.id = #{id}
+    </select>
+
+    <select id="selectAll" resultMap="PostResultMap">
+        select p.*, u.user_name as author_name
+        from blog_post p
+        left join blog_user u on p.author_id = u.id
+        where p.status = 1
+        order by p.create_time desc
+    </select>
+
+    <!-- 浏览量回刷：把 Redis 累计的增量原子累加到 DB 权威总量 -->
+    <update id="incrementViewCount">
+        update blog_post
+        set view_count = view_count + #{delta}
+        where id = #{id}
+    </update>
+
+</mapper>

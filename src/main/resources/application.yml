@@ -1,0 +1,33 @@
+spring:
+  application:
+    name: blog
+  servlet:
+    multipart:
+      # 默认 1MB 会拦住头像上传，放宽到 5MB
+      max-file-size: 5MB
+      max-request-size: 5MB
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/blog_test?serverTimezone=Asia/Shanghai&useUnicode=true&characterEncoding=utf8&useSSL=false
+    username: root
+    password: xc9221019
+  data:
+    redis:
+      host: localhost
+      port: 6379
+
+server:
+  port: 8080
+
+mybatis:
+  mapper-locations: classpath:mapper/*.xml
+
+jwt:
+  secret: "wJd7X9q2L5m8K0p3R6t9Y2b5E8h1A4c7F0j3M6n9Q2s5V8y1B4e7H0k3N6q9T2w5"
+  expiration: 604800000
+
+minio:
+  access-key: minioadmin
+  secret-key: minioadmin
+  endpoint: http://localhost:9000
+  bucket-name: blog
