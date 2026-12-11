@@ -1,20 +1,21 @@
 <template>
-  <nav class="profile-tabs">
+  <nav class="profile-tabs" aria-label="个人主页内容">
     <button
       v-for="tab in tabs"
       :key="tab.key"
       class="tab-item"
       :class="{ active: tab.key === modelValue }"
+      type="button"
+      :aria-pressed="tab.key === modelValue"
       @click="modelValue = tab.key"
     >
-      {{ tab.label }}
+      <span>{{ tab.label }}</span>
       <span class="count">{{ tab.count }}</span>
     </button>
   </nav>
 </template>
 
 <script setup lang="ts">
-// 选项卡定义
 interface ProfileTab {
   key: string
   label: string
@@ -22,70 +23,68 @@ interface ProfileTab {
 }
 
 defineProps<{ tabs: ProfileTab[] }>()
-
-// 当前选中选项卡，v-model 双向绑定到父组件
 const modelValue = defineModel<string>({ default: 'articles' })
 </script>
 
 <style scoped>
 .profile-tabs {
   display: flex;
-  background: #fff;
-  border-radius: 12px;
-  box-shadow: 0 2px 12px rgba(15, 42, 67, 0.06);
-  padding: 0 8px;
-  margin-bottom: 20px;
+  gap: 8px;
+  margin-bottom: 24px;
   overflow-x: auto;
 }
 
 .tab-item {
   position: relative;
-  border: none;
-  background: none;
-  padding: 16px 18px;
-  font-size: 15px;
-  color: #5a6a7e;
-  cursor: pointer;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 4px;
+  color: var(--color-muted);
+  background: transparent;
+  font-size: 16px;
+  font-weight: 500;
   white-space: nowrap;
-  transition: color 0.2s;
+  cursor: pointer;
 }
 
-.tab-item:hover {
-  color: #1d4e89;
+.tab-item::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  background: var(--p-action);
+  transform: scaleX(0);
+  transition: transform 180ms var(--ease);
 }
 
-/* 选中态：主题色 + 底部指示条 */
+.tab-item:hover,
 .tab-item.active {
-  color: #1d4e89;
-  font-weight: 600;
+  color: var(--p-action);
 }
 
 .tab-item.active::after {
-  content: '';
-  position: absolute;
-  left: 14px;
-  right: 14px;
-  bottom: 0;
-  height: 3px;
-  border-radius: 3px 3px 0 0;
-  background: #1d4e89;
+  transform: scaleX(1);
 }
 
-/* 数量徽标 */
 .count {
-  font-size: 12px;
-  line-height: 1;
-  padding: 4px 8px;
-  border-radius: 10px;
-  color: #8492a6;
-  background: #f0f2f5;
+  min-width: 26px;
+  padding: 2px 8px;
+  color: var(--color-muted);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: center;
 }
 
 .tab-item.active .count {
-  color: #fff;
-  background: #1d4e89;
+  color: var(--p-action-ink);
+  background: var(--p-action);
+  border-color: var(--p-action);
 }
 </style>

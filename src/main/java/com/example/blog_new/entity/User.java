@@ -1,6 +1,15 @@
 package com.example.blog_new.entity;
-    //实体类
+
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableName;
+
+/**
+ * 用户实体：对应 blog_user 表
+ */
+@TableName("blog_user")
 public class User {
+    @TableId(type = IdType.AUTO)
     private int id;
     private String username;
     private String password;

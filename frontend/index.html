@@ -1,13 +1,29 @@
-<!DOCTYPE html>
-<html lang="">
+<!doctype html>
+<html lang="zh-CN" data-type="service" data-radius="soft" data-buttons="solid" data-motion>
   <head>
-    <meta charset="UTF-8">
-    <link rel="icon" href="/favicon.ico">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Vite App</title>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="page-type" content="service" />
+    <meta name="site-kind" content="other" />
+    <meta name="theme-color" content="#dfdedb" />
+    <meta name="description" content="BlogHub 是面向开发者的技术博客，分享前端、后端、数据库与软件工程实践。" />
+    <meta property="og:title" content="BlogHub｜软件开发与技术写作博客" />
+    <meta property="og:description" content="阅读真实的技术实践，也写下自己的经验与思考。" />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary" />
+    <link rel="icon" href="/favicon.ico" />
+    <link rel="preconnect" href="https://miaoda.feishu.cn" />
+    <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Work+Sans:wght@400..600&display=swap" />
+    <link rel="stylesheet" href="/assets/motion/motion.css" />
+    <title>BlogHub｜软件开发与技术写作博客</title>
+    <script>
+      document.documentElement.classList.add('m-enter')
+      setTimeout(() => document.documentElement.classList.add('m-enter-done'), 700)
+    </script>
   </head>
   <body>
     <div id="app"></div>
     <script type="module" src="/src/main.ts"></script>
+    <script type="module" src="/assets/moments/bootstrap.js"></script>
   </body>
 </html>

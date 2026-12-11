@@ -13,14 +13,35 @@ spring:
     password: xc9221019
   data:
     redis:
-      host: localhost
+      # 如果 Redis 跑在虚拟机 Docker 上，把 host 改成虚拟机 IP，例如 192.168.x.x
+      host: 127.0.0.1
       port: 6379
+      # 有密码时填这里，没有就注释掉
+      # password: your_redis_password
+      timeout: 5000ms
+      lettuce:
+        pool:
+          max-active: 8
+          max-idle: 8
+          min-idle: 0
+          max-wait: -1ms
 
 server:
   port: 8080
 
-mybatis:
+mybatis-plus:
   mapper-locations: classpath:mapper/*.xml
+  configuration:
+    # 开启驼峰命名自动映射，避免每个字段都写 resultMap
+    map-underscore-to-camel-case: true
+    # SQL 日志（开发环境用 STDOUT_IMPL 直接打印到控制台）
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+  global-config:
+    db-config:
+      # 主键自增（对应数据库 AUTO_INCREMENT）
+      id-type: auto
+      # 表名下划线转驼峰（实体 Post → 表 blog_post 需要显式 @TableName，这个默认不启用前缀）
+      table-underline: true
 
 jwt:
   secret: "wJd7X9q2L5m8K0p3R6t9Y2b5E8h1A4c7F0j3M6n9Q2s5V8y1B4e7H0k3N6q9T2w5"

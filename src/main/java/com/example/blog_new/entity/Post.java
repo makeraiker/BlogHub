@@ -1,5 +1,11 @@
 package com.example.blog_new.entity;
 
+import com.baomidou.mybatisplus.annotation.FieldFill;
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
+import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableName;
+
 import java.time.LocalDateTime;
 
 /**
@@ -7,7 +13,9 @@ import java.time.LocalDateTime;
  * 注意：cover 存 MinIO objectKey（短路径），不存预签名 URL
  * tags 存逗号分隔字符串，展示时再拆分
  */
+@TableName("blog_post")
 public class Post {
+    @TableId(type = IdType.AUTO)
     private Long id;
     private Integer authorId;       // 作者用户 id
     private String title;
@@ -18,7 +26,11 @@ public class Post {
     private String tags;            // 标签，逗号分隔
     private Integer status;         // 0:草稿 1:已发布
     private Long viewCount;         // 浏览量(权威总量，来自 DB 基线 + Redis 增量回刷)
+    /** 自动填充：插入时 */
+    @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createTime;
+    /** 自动填充：插入 + 更新时 */
+    @TableField(fill = FieldFill.INSERT_UPDATE)
     private LocalDateTime updateTime;
 
     public Long getId() { return id; }
@@ -27,7 +39,9 @@ public class Post {
     public Integer getAuthorId() { return authorId; }
     public void setAuthorId(Integer authorId) { this.authorId = authorId; }
 
-    private String authorName;      // 联查 blog_user 得到的作者用户名（非表字段）
+    /** 联查 blog_user 得到的作者用户名（非表字段，MP 查询时忽略） */
+    @TableField(exist = false)
+    private String authorName;
 
     public String getAuthorName() { return authorName; }
     public void setAuthorName(String authorName) { this.authorName = authorName; }

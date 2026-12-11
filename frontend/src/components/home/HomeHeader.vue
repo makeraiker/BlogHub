@@ -1,39 +1,64 @@
 <template>
-  <header class="home-header">
-    <div class="header-inner">
-      <!-- 左侧：品牌标识（点击返回首页） -->
-      <div class="brand" @click="routerHome">
-        <span class="brand-mark">B</span>
+  <header class="home-header nav">
+    <div class="header-inner content-wrap wrap">
+      <a class="skip-link" href="#main-content">跳到主要内容</a>
+      <button class="brand" type="button" aria-label="返回 BlogHub 首页" @click="routerHome">
+        <span class="brand-mark" aria-hidden="true" />
         <span class="brand-name">BlogHub</span>
-      </div>
+      </button>
 
-      <!-- 中部：导航菜单 -->
-      <nav class="nav-links">
-        <span class="nav-link active" @click="routerHome">首页</span>
-        <span class="nav-link" @click="routerHome">文章</span>
+      <nav
+        id="primary-navigation"
+        class="nav-links"
+        :class="{ 'is-open': isMenuOpen }"
+        aria-label="主要导航"
+      >
+        <button
+          class="nav-link"
+          :class="{ active: route.name === 'home' && !route.hash }"
+          :aria-current="route.name === 'home' && !route.hash ? 'page' : undefined"
+          type="button"
+          @click="routerHome"
+        >
+          <span>首页</span>
+        </button>
+        <button
+          class="nav-link"
+          :class="{ active: route.name === 'home' && route.hash === '#articles' }"
+          type="button"
+          @click="routerArticles"
+        >
+          <span>文章</span>
+        </button>
+
+        <div class="mobile-actions">
+          <button v-if="isLogin" class="mobile-profile" type="button" @click="routerProfilePage">
+            <el-avatar :size="40" class="user-avatar" :src="avatarUrl">{{ avatarText }}</el-avatar>
+            <span>{{ userStore.userInfo?.username || '我的主页' }}</span>
+          </button>
+          <el-button v-if="isLogin" type="primary" @click="routerPostCreatePage">写文章</el-button>
+          <el-button v-else type="primary" @click="routerLoginPage">登录 BlogHub</el-button>
+          <el-button v-if="isLogin" text @click="logout">退出登录</el-button>
+        </div>
       </nav>
 
-      <!-- 右侧：操作区 -->
       <div class="actions">
-        <!-- 已登录：写文章入口 -->
-        <el-button v-if="isLogin" type="primary" size="default" round class="write-btn" @click="routerPostCreatePage">
-          写文章
+        <el-button v-if="isLogin" type="primary" class="write-btn" @click="routerPostCreatePage">
+          <el-icon><EditPen /></el-icon>
+          <span>写文章</span>
         </el-button>
+        <el-button v-else class="login-btn" @click="routerLoginPage">登录</el-button>
 
-        <!-- 未登录：登录按钮 -->
-        <el-button v-if="!isLogin" type="primary" round class="login-btn" plain @click="routerLoginPage">
-          登录
-        </el-button>
-
-        <!-- 已登录：头像 + 下拉菜单 -->
-        <el-dropdown v-else @command="handleCommand">
-          <el-avatar :size="34" class="user-avatar" :src="avatarUrl">{{ avatarText }}</el-avatar>
+        <el-dropdown v-if="isLogin" trigger="click" @command="handleCommand">
+          <button class="avatar-button" type="button" aria-label="打开个人菜单">
+            <el-avatar :size="38" class="user-avatar" :src="avatarUrl">{{ avatarText }}</el-avatar>
+          </button>
           <template #dropdown>
             <el-dropdown-menu>
               <el-dropdown-item command="profile">
                 <span class="dd-item"><el-icon><User /></el-icon>我的主页</span>
               </el-dropdown-item>
-              <el-dropdown-item divided command="admin">
+              <el-dropdown-item command="admin">
                 <span class="dd-item"><el-icon><EditPen /></el-icon>写文章</span>
               </el-dropdown-item>
               <el-dropdown-item divided command="logout">
@@ -43,51 +68,98 @@
           </template>
         </el-dropdown>
       </div>
+
+      <button
+        class="menu-toggle"
+        type="button"
+        aria-label="打开或关闭导航菜单"
+        :aria-expanded="isMenuOpen"
+        aria-controls="primary-navigation"
+        @click="isMenuOpen = !isMenuOpen"
+      >
+        <el-icon :size="22"><Close v-if="isMenuOpen" /><Menu v-else /></el-icon>
+      </button>
     </div>
   </header>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
-import router from '@/router'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { User, EditPen, SwitchButton } from '@element-plus/icons-vue'
+import { Close, EditPen, Menu, SwitchButton, User } from '@element-plus/icons-vue'
+import router from '@/router'
 import { useUserStore } from '@/stores/user'
 
-// 登录状态：由全局 user store 的 token 决定
+const route = useRoute()
 const userStore = useUserStore()
 const isLogin = computed(() => !!userStore.token)
 const avatarUrl = computed(() => userStore.userInfo?.avatar || '')
-const avatarText = computed(() => (userStore.userInfo?.username ? userStore.userInfo.username.charAt(0).toUpperCase() : 'A'))
+const avatarText = computed(() =>
+  userStore.userInfo?.username ? userStore.userInfo.username.charAt(0).toUpperCase() : 'A',
+)
+const isMenuOpen = ref(false)
+
+function closeMenu() {
+  isMenuOpen.value = false
+}
 
 function routerHome() {
+  closeMenu()
   router.push({ name: 'home' })
 }
 
+function routerArticles() {
+  closeMenu()
+  router.push({ name: 'home', hash: '#articles' })
+}
+
 function routerLoginPage() {
+  closeMenu()
   router.push({ name: 'login' })
 }
 
 function routerProfilePage() {
+  closeMenu()
   router.push({ name: 'profile' })
 }
 
 function routerPostCreatePage() {
+  closeMenu()
   router.push({ name: 'post-create' })
 }
 
-// 头像下拉菜单命令
-function handleCommand(command: string) {
-  if (command === 'profile') {
-    routerProfilePage()
-  } else if (command === 'admin') {
-    routerPostCreatePage()
-  } else if (command === 'logout') {
-    userStore.logout()
-    ElMessage.success('已退出登录')
-    router.push({ name: 'home' })
-  }
+function logout() {
+  userStore.logout()
+  ElMessage.success('已退出登录')
+  closeMenu()
+  router.push({ name: 'home' })
 }
+
+function handleCommand(command: string) {
+  if (command === 'profile') routerProfilePage()
+  if (command === 'admin') routerPostCreatePage()
+  if (command === 'logout') logout()
+}
+
+function onKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape') closeMenu()
+}
+
+watch(isMenuOpen, (open) => {
+  document.body.style.overflow = open ? 'hidden' : ''
+})
+
+watch(
+  () => route.fullPath,
+  () => closeMenu(),
+)
+
+onMounted(() => document.addEventListener('keydown', onKeydown))
+onBeforeUnmount(() => {
+  document.removeEventListener('keydown', onKeydown)
+  document.body.style.overflow = ''
+})
 </script>
 
 <style scoped>
@@ -95,121 +167,246 @@ function handleCommand(command: string) {
   position: sticky;
   top: 0;
   z-index: 100;
-  background: #fff;
-  border-bottom: 1px solid #e8ecf1;
+  height: var(--nav-height);
+  background: var(--color-background);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .header-inner {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 0 24px;
-  height: 60px;
+  position: relative;
+  height: 100%;
   display: flex;
   align-items: center;
-  gap: 32px;
+  gap: 48px;
 }
 
-/* 品牌 */
 .brand {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 10px;
-  flex-shrink: 0;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0;
+  background: transparent;
   cursor: pointer;
 }
 
 .brand-mark {
-  width: 34px;
-  height: 34px;
-  border-radius: 8px;
-  display: grid;
-  place-items: center;
-  font-size: 17px;
-  font-weight: 700;
-  color: #fff;
-  background: linear-gradient(160deg, #14365c, #1d4e89);
+  position: relative;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 50%;
+  transition: background-color 150ms var(--ease);
+}
+
+.brand-mark::before {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border: 2px solid var(--p-ink);
+  border-right-color: transparent;
+  border-bottom-color: transparent;
+  border-radius: 50%;
+  transform: rotate(45deg);
+}
+
+.brand:hover .brand-mark {
+  background: var(--color-surface);
 }
 
 .brand-name {
-  font-size: 19px;
-  font-weight: 700;
-  color: #1f2d3d;
-  letter-spacing: 0.3px;
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 500;
+  letter-spacing: -0.035em;
 }
 
-/* 导航菜单 */
 .nav-links {
   display: flex;
   align-items: center;
-  gap: 28px;
+  gap: 32px;
   flex: 1;
 }
 
 .nav-link {
   position: relative;
+  min-height: 44px;
+  padding: 0;
+  color: var(--color-muted);
+  background: transparent;
   font-size: 15px;
-  color: #5a6a7e;
+  font-weight: 500;
   cursor: pointer;
-  padding: 4px 0;
-  transition: color 0.2s;
+  transition: color 150ms var(--ease);
 }
 
-.nav-link:hover {
-  color: #1d4e89;
-}
-
-.nav-link.active {
-  color: #1d4e89;
-  font-weight: 600;
-}
-
-.nav-link.active::after {
+.nav-link::after {
   content: '';
   position: absolute;
-  left: 0;
   right: 0;
-  bottom: -6px;
-  height: 3px;
-  border-radius: 3px;
-  background: #1d4e89;
+  bottom: 5px;
+  left: 0;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 150ms var(--ease);
 }
 
-/* 右侧操作区 */
+.nav-link:hover,
+.nav-link.active {
+  color: var(--p-ink);
+}
+
+.nav-link:hover::after,
+.nav-link.active::after {
+  transform: scaleX(1);
+  transform-origin: left;
+}
+
 .actions {
   display: flex;
   align-items: center;
-  gap: 14px;
-  flex-shrink: 0;
-}
-
-.user-avatar {
-  cursor: pointer;
-  background: #1d4e89;
-  font-weight: 600;
+  gap: 12px;
+  margin-left: auto;
 }
 
 .write-btn {
-  font-weight: 600;
+  display: inline-flex;
+  gap: 8px;
+}
+
+.avatar-button {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  padding: 3px;
+  place-items: center;
+  background: transparent;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.user-avatar {
+  color: var(--p-action-ink);
+  background: var(--p-action);
+  font-weight: 500;
 }
 
 .dd-item {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-}
-
-.dd-item .el-icon {
-  font-size: 15px;
+  gap: 8px;
 }
 
 .dd-item.danger {
-  color: #f56c6c;
+  color: var(--el-color-danger);
 }
 
-/* 窄屏隐藏导航 */
-@media (max-width: 768px) {
+.menu-toggle {
+  display: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  place-items: center;
+  color: var(--p-ink);
+  background: transparent;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.mobile-actions {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .header-inner {
+    gap: 16px;
+  }
+
+  .menu-toggle {
+    display: grid;
+  }
+
   .nav-links {
+    position: fixed;
+    top: var(--nav-height);
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 99;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 40px var(--gut);
+    overflow-y: auto;
+    visibility: hidden;
+    background: var(--color-background);
+    opacity: 0;
+    transform: translateY(-6px);
+    transition:
+      opacity 200ms var(--ease),
+      transform 200ms var(--ease),
+      visibility 200ms;
+  }
+
+  .nav-links.is-open {
+    visibility: visible;
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .nav-link {
+    min-height: 56px;
+    text-align: left;
+    font-size: 24px;
+  }
+
+  .nav-link::after {
     display: none;
+  }
+}
+
+@media (max-width: 639px) {
+  .actions {
+    display: none;
+  }
+
+  .menu-toggle {
+    margin-left: auto;
+  }
+
+  .mobile-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 32px;
+    padding-top: 24px;
+    border-top: 1px solid var(--color-border);
+  }
+
+  .mobile-actions :deep(.el-button) {
+    width: 100%;
+    margin: 0;
+  }
+
+  .mobile-profile {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 56px;
+    padding: 0;
+    text-align: left;
+    background: transparent;
+    cursor: pointer;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand-mark::before {
+    transform: rotate(45deg);
   }
 }
 </style>

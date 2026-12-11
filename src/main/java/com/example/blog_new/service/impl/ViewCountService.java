@@ -1,5 +1,6 @@
 package com.example.blog_new.service.impl;
 
+import com.example.blog_new.entity.Post;
 import com.example.blog_new.mapper.PostMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -10,6 +11,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 
+import jakarta.annotation.PostConstruct;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -43,6 +45,36 @@ public class ViewCountService {
 
     @Autowired
     private PostMapper postMapper;
+
+    /**
+     * 应用启动时预热热门榜：从 DB 把所有已发布文章的 view_count 加载到 Redis ZSET。
+     * 解决 Redis 重启后热门榜变空的问题。
+     * 如果 ZSET 里已有数据（比如 Redis 没丢数据），跳过预热。
+     */
+    @PostConstruct
+    public void warmUpHotRank() {
+        try {
+            Long size = redis.opsForZSet().size(HOT_KEY);
+            if (size != null && size > 0) {
+                log.info("热门榜已存在 {} 条数据，跳过预热", size);
+                return;
+            }
+            List<Post> posts = postMapper.selectAllViewCounts();
+            if (CollectionUtils.isEmpty(posts)) {
+                log.info("数据库中没有已发布文章，跳过热门榜预热");
+                return;
+            }
+            int loaded = 0;
+            for (Post p : posts) {
+                long views = p.getViewCount() != null ? p.getViewCount() : 0;
+                redis.opsForZSet().add(HOT_KEY, String.valueOf(p.getId()), views);
+                loaded++;
+            }
+            log.info("热门榜预热完成：已加载 {} 篇文章到 Redis ZSET", loaded);
+        } catch (Exception e) {
+            log.warn("热门榜预热失败（Redis 可能未就绪），将在首次浏览时逐步积累", e);
+        }
+    }
 
     /**
      * 记录一次浏览。按 IP 去重：同一 IP 在去重窗口内对同一文章只计一次。

@@ -18,14 +18,7 @@
         <result property="updateTime" column="update_time"/>
     </resultMap>
 
-    <!-- 插入文章：useGeneratedKeys 回填自增 id 到 post.id -->
-    <insert id="insert" parameterType="com.example.blog_new.entity.Post"
-            useGeneratedKeys="true" keyProperty="id">
-        insert into blog_post (author_id, title, content, excerpt, cover, category, tags, status)
-        values (#{authorId}, #{title}, #{content}, #{excerpt}, #{cover}, #{category}, #{tags}, #{status})
-    </insert>
-
-    <!-- 更新文章 -->
+    <!-- 更新文章：自定义 update 方法（全字段覆盖，但显式刷 update_time） -->
     <update id="update" parameterType="com.example.blog_new.entity.Post">
         update blog_post
         set title = #{title},
@@ -52,6 +45,7 @@
         where p.id = #{id}
     </select>
 
+    <!-- 首页文章列表：联查作者，按创建时间倒序 -->
     <select id="selectAll" resultMap="PostResultMap">
         select p.*, u.user_name as author_name
         from blog_post p
@@ -66,5 +60,12 @@
         set view_count = view_count + #{delta}
         where id = #{id}
     </update>
+
+    <!-- 热门榜预热：从 DB 取所有已发布文章的 id 和 view_count -->
+    <select id="selectAllViewCounts" resultMap="PostResultMap">
+        select id, view_count
+        from blog_post
+        where status = 1
+    </select>
 
 </mapper>

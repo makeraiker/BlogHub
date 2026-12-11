@@ -1,36 +1,34 @@
 <template>
-  <!-- 仅登录且有用户信息时才展示当前用户卡片，未登录则不渲染 -->
-  <div v-if="userInfo" class="side-card profile-card">
-    <!-- 顶部渐变背景条 -->
-    <div class="profile-bg" />
+  <section v-if="userInfo" class="side-card profile-card" aria-labelledby="side-profile-title">
+    <p class="profile-label">当前账号</p>
+    <div class="profile-identity">
+      <el-avatar :size="56" class="profile-avatar">
+        <img v-if="userInfo.avatar" :src="userInfo.avatar" :alt="`${userInfo.username}的头像`" />
+        <span v-else>{{ initial }}</span>
+      </el-avatar>
+      <div>
+        <h3 id="side-profile-title" class="profile-name">{{ userInfo.username || 'Guest' }}</h3>
+        <p class="profile-role">BlogHub 作者</p>
+      </div>
+    </div>
 
-    <el-avatar :size="72" class="profile-avatar">
-      <!-- 有头像则展示图片，否则回退到用户名首字母 -->
-      <img v-if="userInfo.avatar" :src="userInfo.avatar" alt="avatar" />
-      <span v-else>{{ initial }}</span>
-    </el-avatar>
-
-    <h3 class="profile-name">{{ userInfo.username || 'Guest' }}</h3>
-
-    <!-- 邮箱仅在存在时展示 -->
     <p v-if="userInfo.email" class="profile-email">{{ userInfo.email }}</p>
-
-    <el-button type="primary" round class="profile-link" plain @click="goProfile">
-      查看主页
+    <el-button class="profile-link" @click="goProfile">
+      查看个人主页
+      <el-icon><ArrowRight /></el-icon>
     </el-button>
-  </div>
+  </section>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useRouter } from 'vue-router'
+import { ArrowRight } from '@element-plus/icons-vue'
 import { useUserStore } from '@/stores/user'
 
 const router = useRouter()
 const { userInfo } = storeToRefs(useUserStore())
-
-// 无头像时显示用户名首字母
 const initial = computed(() => (userInfo.value?.username ? userInfo.value.username.charAt(0).toUpperCase() : 'G'))
 
 function goProfile() {
@@ -40,49 +38,51 @@ function goProfile() {
 
 <style scoped>
 .side-card {
-  background: #fff;
-  border-radius: 12px;
-  box-shadow: 0 2px 12px rgba(15, 42, 67, 0.06);
+  padding: 24px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
 }
 
-.profile-card {
-  text-align: center;
-  padding-bottom: 24px;
-  overflow: hidden;
+.profile-label {
+  margin-bottom: 16px;
+  color: var(--color-muted);
+  font-size: 13px;
 }
 
-/* 顶部背景条 */
-.profile-bg {
-  height: 64px;
-  background: linear-gradient(160deg, #0b1f3a, #1d4e89);
+.profile-identity {
+  display: flex;
+  align-items: center;
+  gap: 14px;
 }
 
-/* 头像：压在背景条上 */
 .profile-avatar {
-  margin-top: -36px;
-  border: 3px solid #fff;
-  background: #f5f7fa;
-  overflow: hidden;
+  color: var(--p-action-ink);
+  background: var(--p-action);
+  font-size: 20px;
 }
 
 .profile-name {
-  margin: 10px 0 6px;
-  font-size: 17px;
-  font-weight: 700;
-  color: #1f2d3d;
+  overflow-wrap: anywhere;
+  font-size: 19px;
+}
+
+.profile-role {
+  margin-top: 2px;
+  color: var(--color-muted);
+  font-size: 13px;
 }
 
 .profile-email {
-  margin: 0 20px;
+  margin-top: 16px;
+  overflow-wrap: anywhere;
+  color: var(--color-muted);
   font-size: 13px;
-  line-height: 1.6;
-  color: #8492a6;
-  word-break: break-all;
 }
 
 .profile-link {
-  margin-top: 18px;
-  width: calc(100% - 40px);
-  border-radius: 8px;
+  width: 100%;
+  justify-content: space-between;
+  margin-top: 20px;
 }
 </style>

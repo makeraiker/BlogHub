@@ -36,6 +36,8 @@ public class SecurityConfig {
                 .requestMatchers("/post/image/**").permitAll()
                 // 首页文章列表：公开可读（未登录也能访问首页）
                 .requestMatchers("/post/list").permitAll()
+                // 热门文章榜：公开可读
+                .requestMatchers("/post/hot").permitAll()
                 // 文章详情：未登录也能浏览（仅 GET，更新接口仍需登录）
                 .requestMatchers(HttpMethod.GET, "/post/{id}").permitAll()
                 .anyRequest().authenticated()

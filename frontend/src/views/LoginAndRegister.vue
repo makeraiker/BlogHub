@@ -1,41 +1,37 @@
 <template>
   <div class="auth-page">
-    <!-- Brand panel -->
-    <section class="brand-panel">
-      <div class="brand-header">
-        <span class="brand-mark">B</span>
+    <section class="brand-panel" aria-labelledby="auth-brand-title">
+      <RouterLink class="brand-header" to="/home" aria-label="返回 BlogHub 首页">
+        <span class="brand-mark" aria-hidden="true" />
         <span class="brand-name">BlogHub</span>
-      </div>
+      </RouterLink>
 
       <div class="brand-body">
-        <h1 class="brand-slogan">让想法<br />随之成形。</h1>
-        <p class="brand-desc">
-          一个简洁、现代的发布平台，为写作者与开发者打造。
-          创作、分享，见证你的影响力不断成长。
-        </p>
+        <p class="brand-kicker">技术写作与阅读</p>
+        <h1 id="auth-brand-title" class="brand-slogan">面向开发者的<br />技术写作博客</h1>
+        <p class="brand-desc">记录软件开发中的实践与问题，把经验整理成别人能够读懂、检索和继续讨论的文章。</p>
         <ul class="brand-features">
-          <li>随时随地发布内容</li>
-          <li>触达更广泛的读者</li>
-          <li>追踪你的成长轨迹</li>
+          <li><span>01</span><span>使用 Markdown 组织技术内容</span></li>
+          <li><span>02</span><span>按分类与标签整理文章</span></li>
+          <li><span>03</span><span>保存草稿，继续未完成的写作</span></li>
         </ul>
       </div>
 
-      <footer class="brand-footer">© 2026 BlogHub. 保留所有权利。</footer>
+      <footer class="brand-footer">© 2026 BlogHub</footer>
     </section>
 
-    <!-- Form panel -->
-    <section class="form-panel">
+    <main id="main-content" class="form-panel">
       <div class="form-box">
-        <header class="form-header">
-          <h2>{{ isLogin ? '登录' : '注册账号' }}</h2>
-          <p class="form-subtitle">
-            {{
-              isLogin
-                ? '欢迎回来，请输入你的账号信息。'
-                : '加入我们，只需片刻即可完成。'
-            }}
-          </p>
-        </header>
+        <RouterLink class="back-home" to="/home"><el-icon><ArrowLeft /></el-icon><span>返回首页</span></RouterLink>
+        <Transition name="form-copy" mode="out-in">
+          <header :key="activeTab" class="form-header">
+            <p class="form-kicker">{{ isLogin ? '欢迎回来' : '加入 BlogHub' }}</p>
+            <h2>{{ isLogin ? '登录你的账号' : '创建写作账号' }}</h2>
+            <p class="form-subtitle">
+              {{ isLogin ? '继续阅读、写作和管理你的文章。' : '注册后即可保存草稿并发布文章。' }}
+            </p>
+          </header>
+        </Transition>
 
         <el-tabs v-model="activeTab" class="auth-tabs" stretch>
           <el-tab-pane label="登录" name="login" />
@@ -51,12 +47,7 @@
           @submit.prevent="handleSubmit"
         >
           <el-form-item label="用户名" prop="username">
-            <el-input
-              v-model="form.username"
-              placeholder="请输入用户名"
-              clearable
-              autocomplete="username"
-            />
+            <el-input v-model="form.username" placeholder="请输入用户名" clearable autocomplete="username" />
           </el-form-item>
 
           <el-form-item label="密码" prop="password">
@@ -65,15 +56,11 @@
               type="password"
               placeholder="请输入密码"
               show-password
-              autocomplete="current-password"
+              :autocomplete="isLogin ? 'current-password' : 'new-password'"
             />
           </el-form-item>
 
-          <el-form-item
-            v-if="!isLogin"
-            label="确认密码"
-            prop="confirmPassword"
-          >
+          <el-form-item v-if="!isLogin" label="确认密码" prop="confirmPassword">
             <el-input
               v-model="form.confirmPassword"
               type="password"
@@ -83,39 +70,26 @@
             />
           </el-form-item>
 
-          <el-button
-            type="primary"
-            class="submit-btn"
-            size="large"
-            :loading="loading"
-            native-type="submit"
-          >
-            {{ isLogin ? '登录' : '注册' }}
+          <el-button type="primary" class="submit-btn" size="large" :loading="loading" native-type="submit">
+            {{ isLogin ? '登录 BlogHub' : '创建账号' }}
           </el-button>
         </el-form>
 
         <p class="switch-tip">
-          <template v-if="isLogin">
-            还没有账号？
-            <el-link type="primary" :underline="false" @click="activeTab = 'register'">
-              立即注册
-            </el-link>
-          </template>
-          <template v-else>
-            已有账号？
-            <el-link type="primary" :underline="false" @click="activeTab = 'login'">
-              去登录
-            </el-link>
-          </template>
+          <span>{{ isLogin ? '还没有账号？' : '已有账号？' }}</span>
+          <el-link type="primary" :underline="false" @click="activeTab = isLogin ? 'register' : 'login'">
+            {{ isLogin ? '创建账号' : '前往登录' }}
+          </el-link>
         </p>
       </div>
-    </section>
+    </main>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
+import { ArrowLeft } from '@element-plus/icons-vue'
 import router from '@/router'
 import { useUserStore } from '@/stores/user'
 import { request } from '@/utils/request'
@@ -153,11 +127,8 @@ const rules = computed<FormRules>(() => ({
               value: string,
               callback: (error?: Error) => void,
             ) => {
-              if (value !== form.password) {
-                callback(new Error('两次输入的密码不一致'))
-              } else {
-                callback()
-              }
+              if (value !== form.password) callback(new Error('两次输入的密码不一致'))
+              else callback()
             },
             trigger: 'blur',
           },
@@ -165,7 +136,8 @@ const rules = computed<FormRules>(() => ({
       }),
 }))
 
-watch(activeTab, () => {
+watch(activeTab, async () => {
+  await nextTick()
   formRef.value?.clearValidate()
 })
 
@@ -176,7 +148,6 @@ async function handleSubmit() {
   loading.value = true
   try {
     if (isLogin.value) {
-      // 后端统一响应：{ statusCode, message, data }，登录成功时 data 即 token 字符串
       const res = await request<string>('/login', {
         body: { username: form.username, password: form.password },
       })
@@ -208,146 +179,228 @@ async function handleSubmit() {
 
 <style scoped>
 .auth-page {
-  display: flex;
-  min-height: 100vh;
-  font-family: 'Inter', 'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  display: grid;
+  grid-template-columns: minmax(400px, 0.9fr) 1.1fr;
+  min-height: 100svh;
 }
 
-/* ---------- Brand panel ---------- */
 .brand-panel {
-  flex: 0 0 42%;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   padding: 48px 56px;
-  color: #fff;
-  background: linear-gradient(160deg, #0b1f3a 0%, #14365c 55%, #1d4e89 100%);
+  color: var(--p-inv-ink);
+  background: var(--p-inv-bg);
 }
 
 .brand-header {
-  display: flex;
+  display: inline-flex;
   align-items: center;
+  align-self: flex-start;
   gap: 12px;
+  min-height: 44px;
 }
 
 .brand-mark {
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
-  display: grid;
-  place-items: center;
-  font-size: 20px;
-  font-weight: 700;
-  background: rgba(255, 255, 255, 0.14);
+  position: relative;
+  width: 36px;
+  height: 36px;
+  border: 1px solid rgba(223, 222, 219, 0.32);
+  border-radius: 50%;
+}
+
+.brand-mark::before {
+  content: '';
+  position: absolute;
+  inset: 7px;
+  border: 2px solid var(--p-inv-ink);
+  border-right-color: transparent;
+  border-bottom-color: transparent;
+  border-radius: 50%;
+  transform: rotate(45deg);
 }
 
 .brand-name {
-  font-size: 20px;
-  font-weight: 600;
-  letter-spacing: 0.5px;
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: -0.035em;
+}
+
+.brand-body {
+  max-width: 520px;
+  padding-block: 64px;
+}
+
+.brand-kicker,
+.form-kicker {
+  margin-bottom: 16px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.brand-kicker {
+  color: var(--p-inv-muted);
 }
 
 .brand-slogan {
-  margin: 0 0 16px;
-  font-size: 40px;
-  line-height: 1.25;
-  font-weight: 700;
+  color: var(--p-inv-ink);
+  font-size: clamp(40px, 4vw, 58px);
+  line-height: 1.16;
 }
 
 .brand-desc {
-  max-width: 400px;
-  font-size: 15px;
-  line-height: 1.7;
-  color: rgba(255, 255, 255, 0.75);
+  max-width: 36em;
+  margin-top: 24px;
+  color: var(--p-inv-muted);
+  font-size: 16px;
+  line-height: 1.85;
 }
 
 .brand-features {
-  margin: 28px 0 0;
+  margin-top: 40px;
   padding: 0;
   list-style: none;
 }
 
 .brand-features li {
-  position: relative;
-  margin-bottom: 12px;
-  padding-left: 22px;
+  display: flex;
+  gap: 20px;
+  padding-block: 16px;
+  color: var(--p-inv-ink);
+  border-top: 1px solid rgba(223, 222, 219, 0.16);
   font-size: 14px;
-  color: rgba(255, 255, 255, 0.85);
 }
 
-.brand-features li::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 6px;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #5b9bf5;
+.brand-features li span:first-child {
+  color: var(--p-inv-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .brand-footer {
-  font-size: 12px;
-  color: rgba(255, 255, 255, 0.45);
+  color: var(--p-inv-muted);
+  font-size: 13px;
 }
 
-/* ---------- Form panel ---------- */
 .form-panel {
-  flex: 1;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 40px 24px;
-  background: #f5f7fa;
+  padding: 48px var(--gut);
 }
 
 .form-box {
-  width: 100%;
-  max-width: 400px;
-  padding: 40px 36px;
-  background: #fff;
-  border-radius: 12px;
-  box-shadow: 0 8px 30px rgba(15, 42, 67, 0.08);
+  width: min(100%, 440px);
+  padding: 36px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.back-home {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin-bottom: 20px;
+  color: var(--color-muted);
+  font-size: 14px;
+}
+
+.back-home:hover {
+  color: var(--p-action);
+}
+
+.form-kicker {
+  margin-bottom: 8px;
+  color: var(--p-action);
 }
 
 .form-header h2 {
-  margin: 0 0 6px;
-  font-size: 26px;
-  font-weight: 700;
-  color: #1f2d3d;
+  font-size: 32px;
+  line-height: 1.25;
 }
 
 .form-subtitle {
-  margin: 0 0 12px;
+  margin-top: 8px;
+  color: var(--color-muted);
   font-size: 14px;
-  color: #8492a6;
 }
 
 .auth-tabs {
-  margin-bottom: 8px;
+  margin-block: 20px 12px;
 }
 
 .auth-tabs :deep(.el-tabs__item) {
+  min-height: 44px;
   font-size: 15px;
+}
+
+.auth-tabs :deep(.el-tabs__active-bar) {
+  background: var(--p-action);
+}
+
+.form-box :deep(.el-form-item__label) {
+  color: var(--p-ink);
+  font-size: 14px;
+  font-weight: 500;
 }
 
 .submit-btn {
   width: 100%;
   margin-top: 4px;
-  letter-spacing: 0.3px;
 }
 
 .switch-tip {
-  margin: 18px 0 0;
-  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 20px;
+  color: var(--color-muted);
   font-size: 14px;
-  color: #8492a6;
 }
 
-/* ---------- Responsive ---------- */
-@media (max-width: 860px) {
+.form-copy-enter-active,
+.form-copy-leave-active {
+  transition:
+    opacity 180ms var(--ease),
+    transform 180ms var(--ease);
+}
+
+.form-copy-enter-from { opacity: 0; transform: translateY(6px); }
+.form-copy-leave-to { opacity: 0; transform: translateY(-6px); }
+
+@media (max-width: 900px) {
+  .auth-page {
+    grid-template-columns: 1fr;
+  }
+
   .brand-panel {
+    padding: 20px var(--gut);
+  }
+
+  .brand-body,
+  .brand-footer {
     display: none;
+  }
+
+  .form-panel {
+    min-height: calc(100svh - 84px);
+    padding-block: 32px;
+  }
+}
+
+@media (max-width: 639px) {
+  .form-panel {
+    padding: 24px;
+  }
+
+  .form-box {
+    padding: 24px 20px;
+  }
+
+  .form-header h2 {
+    font-size: 28px;
   }
 }
 </style>

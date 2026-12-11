@@ -3,7 +3,7 @@
     <!-- 顶部导航栏 -->
     <HomeHeader />
 
-    <main class="profile-main">
+    <main id="main-content" class="profile-main">
       <!-- 用户信息头部：封面 + 头像 + 统计 -->
       <ProfileHeader :user="user" />
 
@@ -143,39 +143,51 @@ const posts: PostInfo[] = [
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background: #f5f7fa;
 }
 
-/* 中间主区域 */
 .profile-main {
   flex: 1;
-  width: 100%;
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 24px 24px 48px;
-  box-sizing: border-box;
+  width: min(calc(100% - 2 * var(--gut)), var(--wrap));
+  margin-inline: auto;
+  padding-block: 40px 96px;
 }
 
-/* 内容区：左列表 + 右边栏 */
 .profile-content {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 300px;
-  gap: 24px;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 32px;
   align-items: start;
-  margin-top: 24px;
+  margin-top: 32px;
 }
 
-/* 占位容器：与卡片风格保持一致 */
-.tab-placeholder {
-  background: #fff;
-  border-radius: 12px;
-  box-shadow: 0 2px 12px rgba(15, 42, 67, 0.06);
-  padding: 24px 0;
+.profile-left,
+.profile-aside {
+  min-width: 0;
 }
 
-/* 响应式：窄屏时边栏移到下方 */
-@media (max-width: 900px) {
+.profile-aside {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+@media (max-width: 1000px) {
   .profile-content {
+    grid-template-columns: 1fr;
+  }
+
+  .profile-aside {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 639px) {
+  .profile-main {
+    padding-block: 24px 64px;
+  }
+
+  .profile-aside {
     grid-template-columns: 1fr;
   }
 }

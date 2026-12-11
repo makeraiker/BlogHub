@@ -1,33 +1,38 @@
 <template>
-  <div class="side-card hot-posts">
-    <h3 class="side-title">热门推荐</h3>
+  <section class="side-card hot-posts" aria-labelledby="hot-posts-title">
+    <div class="side-heading">
+      <h3 id="hot-posts-title" class="side-title">热门文章</h3>
+      <span class="side-note">按阅读量</span>
+    </div>
 
-    <ol class="hot-list">
-      <li v-for="(post, index) in posts" :key="post.id" class="hot-item" @click="goDetail(post.id)">
-        <!-- 序号徽标：前三名高亮 -->
-        <span class="rank" :class="{ 'rank-top': index < 3 }">{{ index + 1 }}</span>
+    <div v-if="loading" class="hot-loading" role="status">
+      <span class="sr-only">正在加载热门文章</span>
+      <span v-for="index in 4" :key="index" aria-hidden="true" />
+    </div>
 
-        <div class="hot-body">
-          <p class="hot-title">{{ post.title }}</p>
-          <span class="hot-views">{{ formatCount(post.views) }} 阅读</span>
-        </div>
+    <ol v-else-if="posts.length" class="hot-list">
+      <li v-for="(post, index) in posts" :key="post.id">
+        <RouterLink class="hot-item" :to="`/post/${post.id}`">
+          <span class="rank" :class="{ 'rank-top': index < 3 }">{{ String(index + 1).padStart(2, '0') }}</span>
+          <span class="hot-body">
+            <span class="hot-title">{{ post.title }}</span>
+            <span class="hot-views">{{ formatCount(post.views) }} 次阅读</span>
+          </span>
+          <el-icon class="hot-arrow"><ArrowRight /></el-icon>
+        </RouterLink>
       </li>
     </ol>
-  </div>
+
+    <p v-else class="hot-empty">热门文章会随阅读数据更新。</p>
+  </section>
 </template>
 
 <script setup lang="ts">
-import { useRouter } from 'vue-router'
+import { ArrowRight } from '@element-plus/icons-vue'
 import type { PostInfo } from '@/types/post'
 
-defineProps<{ posts: PostInfo[] }>()
+withDefaults(defineProps<{ posts: PostInfo[]; loading?: boolean }>(), { loading: false })
 
-const router = useRouter()
-function goDetail(id: number) {
-  router.push(`/post/${id}`)
-}
-
-// 数字格式化：1234 -> 1.2k
 function formatCount(n: number): string {
   return n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n)
 }
@@ -35,21 +40,30 @@ function formatCount(n: number): string {
 
 <style scoped>
 .side-card {
-  background: #fff;
-  border-radius: 12px;
-  box-shadow: 0 2px 12px rgba(15, 42, 67, 0.06);
-  padding: 20px;
+  padding: 24px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.side-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
 }
 
 .side-title {
-  margin: 0 0 14px;
-  font-size: 16px;
-  font-weight: 700;
-  color: #1f2d3d;
+  font-size: 20px;
+}
+
+.side-note {
+  color: var(--color-muted);
+  font-size: 13px;
 }
 
 .hot-list {
-  margin: 0;
   padding: 0;
   list-style: none;
 }
@@ -57,60 +71,96 @@ function formatCount(n: number): string {
 .hot-item {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
-  padding: 10px 0;
-  border-top: 1px solid #f0f2f5;
-  cursor: pointer;
+  gap: 14px;
+  min-height: 76px;
+  padding: 16px 0;
+  border-top: 1px solid var(--color-border);
 }
 
-.hot-item:first-child {
-  border-top: none;
-  padding-top: 0;
-}
-
-/* 序号徽标 */
 .rank {
   flex-shrink: 0;
-  width: 22px;
-  height: 22px;
-  border-radius: 6px;
-  display: grid;
-  place-items: center;
-  font-size: 12px;
-  font-weight: 700;
-  color: #8492a6;
-  background: #f0f2f5;
+  padding-top: 2px;
+  color: var(--color-muted);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
 }
 
 .rank-top {
-  color: #fff;
-  background: #1d4e89;
+  color: var(--p-action);
 }
 
 .hot-body {
   min-width: 0;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
 }
 
 .hot-title {
-  margin: 0 0 4px;
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 1.5;
-  color: #1f2d3d;
-  /* 超出两行省略 */
   display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
   overflow: hidden;
-  transition: color 0.2s;
-}
-
-.hot-item:hover .hot-title {
-  color: #1d4e89;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.55;
+  transition: color 150ms var(--ease);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .hot-views {
-  font-size: 12px;
-  color: #8492a6;
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.hot-arrow {
+  align-self: center;
+  flex-shrink: 0;
+  color: var(--p-action);
+  opacity: 0;
+  transform: translateX(-3px);
+  transition:
+    opacity 150ms var(--ease),
+    transform 150ms var(--ease);
+}
+
+.hot-item:hover .hot-title {
+  color: var(--p-action);
+}
+
+.hot-item:hover .hot-arrow {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.hot-empty {
+  padding-block: 24px 8px;
+  color: var(--color-muted);
+  font-size: 14px;
+}
+
+.hot-loading {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 16px;
+}
+
+.hot-loading span {
+  height: 48px;
+  background: var(--p-surface);
+  border-radius: 6px;
+  animation: hot-pulse 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes hot-pulse {
+  from { opacity: 0.48; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hot-loading span {
+    animation: none;
+  }
 }
 </style>
